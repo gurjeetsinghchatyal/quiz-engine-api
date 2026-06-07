@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(USER)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  quizzes      Quiz[]
+  attempts     QuizAttempt[]
+}
+
+model Quiz {
+  id          String        @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  timeLimit   Int?
+  createdBy   String        @db.Uuid
+  user        User          @relation(fields: [createdBy], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  questions   Question[]
+  attempts    QuizAttempt[]
+}
+
+model Question {
+  id                 String           @id @default(uuid()) @db.Uuid
+  quizId             String           @db.Uuid
+  quiz               Quiz             @relation(fields: [quizId], references: [id])
+  questionText       String
+  correctOptionIndex Int
+  createdAt          DateTime         @default(now())
+
+  options            QuestionOption[]
+  answers            UserAnswer[]
+}
+
+model QuestionOption {
+  id          String   @id @default(uuid()) @db.Uuid
+  questionId  String   @db.Uuid
+  question    Question @relation(fields: [questionId], references: [id])
+  optionText  String
+  optionOrder Int
+}
+
+model QuizAttempt {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  user        User         @relation(fields: [userId], references: [id])
+  quizId      String       @db.Uuid
+  quiz        Quiz         @relation(fields: [quizId], references: [id])
+  score       Int?
+  startedAt   DateTime     @default(now())
+  submittedAt DateTime?
+
+  answers     UserAnswer[]
+}
+
+model UserAnswer {
+  id             String      @id @default(uuid()) @db.Uuid
+  attemptId      String      @db.Uuid
+  attempt        QuizAttempt @relation(fields: [attemptId], references: [id])
+  questionId     String      @db.Uuid
+  question       Question    @relation(fields: [questionId], references: [id])
+  selectedOption Int
+  isCorrect      Boolean
+}
